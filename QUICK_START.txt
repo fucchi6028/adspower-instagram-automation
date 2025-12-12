@@ -1,0 +1,66 @@
+====================================
+AdsPower Instagram 自動操作ツール
+クイックスタートガイド
+====================================
+
+【他のPCへの移設方法】
+
+1. 移設先のPCにPython 3.8以上をインストール
+   - ダウンロード: https://www.python.org/downloads/
+   - インストール時に「Add Python to PATH」に必ずチェック
+
+2. このフォルダを移設先にコピー
+   - venvフォルダは不要（移設先で自動作成されます）
+   - 以下のフォルダは除外してOK:
+     * venv/
+     * build/
+     * dist/
+     * __pycache__/
+
+3. 移設先で「起動.bat」をダブルクリック
+   - 初回は自動的に環境構築が行われます
+   - 数分お待ちください
+
+【必要なファイル一覧】
+
+■ 必須ファイル（移設時にコピー）
+  - instagram_automation.py      メインプログラム
+  - requirements.txt             依存パッケージリスト
+  - 起動.bat                     起動スクリプト（推奨）
+  - setup_environment.bat        環境構築スクリプト
+  - run_app.bat                  起動スクリプト
+  - build_exe.bat                EXEビルド用
+
+■ オプションファイル（必要に応じてコピー）
+  - settings.json                設定ファイル（なければ自動生成）
+  - credentials.json             スプレッドシート連携用
+  - *.xlsx                       Excelリストファイル
+
+【起動方法】
+
+■ 通常起動（推奨）
+  「起動.bat」をダブルクリック
+  ※初回は自動セットアップが実行されます
+
+■ 簡易起動（コンソール非表示）
+  「簡易起動.bat」をダブルクリック
+
+■ EXEで起動（配布用）
+  「dist\AdsPower_Instagram_Automation.exe」をダブルクリック
+
+【トラブルシューティング】
+
+Q: 「Pythonがインストールされていません」と表示される
+A: Pythonをインストールし、「Add Python to PATH」にチェックを入れてください
+
+Q: パッケージのインストールに失敗する
+A: 管理者権限でコマンドプロンプトを開き、以下を実行:
+   pip install -r requirements.txt
+
+Q: 仮想環境を作り直したい
+A: setup_environment.bat --force を実行
+
+Q: アプリが起動しない
+A: venvフォルダを削除して「起動.bat」を再実行
+
+====================================

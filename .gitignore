@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+*.spec
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific - 機密情報（絶対に公開しない）
+settings.json
+credentials.json
+token.json
+
+# Excel files - 個人データ
+*.xlsx
+*.xls
+~$*.xlsx
+~$*.xls
+
+# Claude Code local settings
+.claude/
+
+# Logs
+*.log
