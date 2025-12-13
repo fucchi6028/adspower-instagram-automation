@@ -329,6 +329,19 @@ class AdsPowerInstagramApp:
         # ヘッドレスモード設定（デフォルトON：通常運用時はブラウザ非表示）
         self.headless_mode = tk.BooleanVar(value=True)
 
+        # タスクキューシステム（複数タスクの順次実行用）
+        self.task_queue = []  # タスクキュー
+        self.task_queue_lock = threading.Lock()  # キューアクセス用ロック
+        self.is_automation_running = False  # 自動操作実行中フラグ
+        self.current_task_name = tk.StringVar(value="")  # 現在実行中のタスク名
+
+        # 進捗表示用
+        self.progress_var = tk.DoubleVar(value=0)  # 進捗率（0-100）
+        self.progress_text = tk.StringVar(value="待機中")  # 進捗テキスト
+
+        # 実行時間計測用
+        self.execution_start_time = None
+
         # 設定を読み込み
         self.load_settings()
 
@@ -473,7 +486,7 @@ class AdsPowerInstagramApp:
         ttk.Label(sheet_frame, text="回").grid(row=5, column=2, sticky="w", padx=0, pady=5)
 
         ttk.Label(sheet_frame, text="同時実行ブラウザ数:").grid(row=6, column=0, sticky="w", padx=5, pady=5)
-        ttk.Spinbox(sheet_frame, from_=1, to=10, textvariable=self.parallel_browser_count, width=10,
+        ttk.Spinbox(sheet_frame, from_=1, to=20, textvariable=self.parallel_browser_count, width=10,
                    command=self.save_settings).grid(row=6, column=1, sticky="w", padx=5, pady=5)
         ttk.Label(sheet_frame, text="個（並列実行）").grid(row=6, column=2, sticky="w", padx=0, pady=5)
 
@@ -642,7 +655,7 @@ class AdsPowerInstagramApp:
         ttk.Label(new_video_sheet_frame, text="秒").grid(row=3, column=2, sticky="w", padx=5, pady=5)
 
         ttk.Label(new_video_sheet_frame, text="同時実行ブラウザ数:").grid(row=4, column=0, sticky="w", padx=5, pady=5)
-        ttk.Spinbox(new_video_sheet_frame, from_=1, to=10, textvariable=self.parallel_browser_count, width=10,
+        ttk.Spinbox(new_video_sheet_frame, from_=1, to=20, textvariable=self.parallel_browser_count, width=10,
                    command=self.save_settings).grid(row=4, column=1, sticky="w", padx=5, pady=5)
         ttk.Label(new_video_sheet_frame, text="個（並列実行）").grid(row=4, column=2, sticky="w", padx=5, pady=5)
 
@@ -752,9 +765,41 @@ class AdsPowerInstagramApp:
         ttk.Button(action_frame, text="ブラウザを閉じる",
                   command=self.close_browser).grid(row=0, column=1, padx=5, pady=5)
 
+        # 進捗表示セクション
+        progress_frame = ttk.LabelFrame(scrollable_frame, text="実行状況", padding=10)
+        progress_frame.grid(row=5, column=0, padx=10, pady=10, sticky="ew")
+
+        # タスク名と進捗率表示
+        status_frame = ttk.Frame(progress_frame)
+        status_frame.grid(row=0, column=0, sticky="ew", padx=5, pady=5)
+
+        ttk.Label(status_frame, text="状態:").pack(side="left", padx=(0, 5))
+        self.progress_label = ttk.Label(status_frame, textvariable=self.progress_text, font=("Arial", 10, "bold"))
+        self.progress_label.pack(side="left", padx=(0, 20))
+
+        ttk.Label(status_frame, text="タスク:").pack(side="left", padx=(0, 5))
+        self.task_label = ttk.Label(status_frame, textvariable=self.current_task_name, font=("Arial", 10))
+        self.task_label.pack(side="left", padx=(0, 20))
+
+        # キュー待ち表示
+        ttk.Label(status_frame, text="待機中:").pack(side="left", padx=(0, 5))
+        self.queue_count_var = tk.StringVar(value="0件")
+        ttk.Label(status_frame, textvariable=self.queue_count_var, font=("Arial", 10)).pack(side="left")
+
+        # プログレスバー
+        progress_bar_frame = ttk.Frame(progress_frame)
+        progress_bar_frame.grid(row=1, column=0, sticky="ew", padx=5, pady=5)
+
+        self.progress_bar = ttk.Progressbar(progress_bar_frame, variable=self.progress_var,
+                                            maximum=100, length=600, mode='determinate')
+        self.progress_bar.pack(side="left", padx=(0, 10))
+
+        self.progress_percent_label = ttk.Label(progress_bar_frame, text="0%", font=("Arial", 12, "bold"), width=6)
+        self.progress_percent_label.pack(side="left")
+
         # ログ表示セクション
         log_frame = ttk.LabelFrame(scrollable_frame, text="ログ", padding=10)
-        log_frame.grid(row=5, column=0, padx=10, pady=10, sticky="ew")
+        log_frame.grid(row=6, column=0, padx=10, pady=10, sticky="ew")
 
         self.log_text = scrolledtext.ScrolledText(log_frame, height=20, width=100)  # ログ表示範囲を拡大
         self.log_text.grid(row=0, column=0, padx=5, pady=5)
@@ -1252,6 +1297,92 @@ class AdsPowerInstagramApp:
         # 強制更新フラグがある場合のみGUIを更新（パフォーマンス改善）
         if force_update:
             self.root.update_idletasks()
+
+    def update_progress(self, current, total, status_text=None):
+        """進捗状況を更新"""
+        if total > 0:
+            progress = (current / total) * 100
+            self.progress_var.set(progress)
+            self.root.after(0, lambda: self.progress_percent_label.config(text=f"{progress:.1f}%"))
+        if status_text:
+            self.progress_text.set(status_text)
+        self.root.update_idletasks()
+
+    def reset_progress(self):
+        """進捗状況をリセット"""
+        self.progress_var.set(0)
+        self.progress_text.set("待機中")
+        self.current_task_name.set("")
+        self.root.after(0, lambda: self.progress_percent_label.config(text="0%"))
+        self.update_queue_display()
+
+    def update_queue_display(self):
+        """キュー待ち件数表示を更新"""
+        with self.task_queue_lock:
+            count = len(self.task_queue)
+        self.queue_count_var.set(f"{count}件")
+
+    def add_task_to_queue(self, task_name, task_func, *args, **kwargs):
+        """タスクをキューに追加"""
+        with self.task_queue_lock:
+            self.task_queue.append({
+                'name': task_name,
+                'func': task_func,
+                'args': args,
+                'kwargs': kwargs
+            })
+            self.log(f"[キュー] タスク追加: {task_name}（待機中: {len(self.task_queue)}件）")
+        self.update_queue_display()
+
+        # 実行中でなければキュー処理を開始
+        if not self.is_automation_running:
+            self.process_task_queue()
+
+    def process_task_queue(self):
+        """キューからタスクを取り出して実行"""
+        with self.task_queue_lock:
+            if not self.task_queue or self.is_automation_running:
+                return
+            task = self.task_queue.pop(0)
+            self.is_automation_running = True
+
+        self.update_queue_display()
+        self.current_task_name.set(task['name'])
+        self.progress_text.set("実行中")
+        self.execution_start_time = time.time()
+
+        self.log(f"[キュー] タスク開始: {task['name']}")
+
+        # タスクを別スレッドで実行
+        def run_task():
+            try:
+                task['func'](*task['args'], **task['kwargs'])
+            finally:
+                self.is_automation_running = False
+                # 次のタスクを処理
+                self.root.after(100, self.process_task_queue)
+
+        thread = threading.Thread(target=run_task, daemon=True)
+        thread.start()
+
+    def format_elapsed_time(self, seconds):
+        """経過時間をフォーマット"""
+        hours = int(seconds // 3600)
+        minutes = int((seconds % 3600) // 60)
+        secs = int(seconds % 60)
+        if hours > 0:
+            return f"{hours}時間{minutes}分{secs}秒"
+        elif minutes > 0:
+            return f"{minutes}分{secs}秒"
+        else:
+            return f"{secs}秒"
+
+    def get_elapsed_time_str(self):
+        """実行開始からの経過時間を取得"""
+        if self.execution_start_time:
+            elapsed = time.time() - self.execution_start_time
+            return self.format_elapsed_time(elapsed)
+        return "不明"
 
     def test_connection(self):
         """API接続テスト"""
@@ -1812,13 +1943,15 @@ class AdsPowerInstagramApp:
         self.log(f"選択プロファイル数: {len(checked_profiles)}件")
         self.log("=" * 50, force_update=True)
 
-        # 別スレッドで自動操作を実行（GUIフリーズ防止）
-        thread = threading.Thread(
-            target=self._run_automation_thread,
-            args=(checked_profiles,),
-            daemon=True
+        # タスクキューに追加（実行中の場合はキュー待ちになる）
+        if self.is_automation_running:
+            messagebox.showinfo("キュー追加", "現在別のタスクが実行中です。\nキューに追加して順番待ちします。")
+
+        self.add_task_to_queue(
+            "リール視聴",
+            self._run_automation_thread,
+            checked_profiles
         )
-        thread.start()
 
     def _run_automation_thread(self, checked_profiles, is_scheduled=False):
         """自動操作を別スレッドで実行"""
@@ -3037,11 +3170,20 @@ class AdsPowerInstagramApp:
         self.log(f"プロファイルあたりのタイムアウト: {profile_timeout}秒 ({profile_timeout//60}分)")
         self.log(f"{'=' * 50}\n", force_update=True)
 
+        total_profiles = len(checked_profiles)
+
         if max_workers == 1:
             # 並列実行なし（従来の順次実行）
-            for profile in checked_profiles:
+            for idx, profile in enumerate(checked_profiles):
+                # 進捗更新
+                self.update_progress(idx, total_profiles, f"実行中 ({idx+1}/{total_profiles})")
+
                 result = self.process_single_profile(profile, links)
                 profile_results.append(result)
+
+                # 進捗更新（完了）
+                self.update_progress(idx + 1, total_profiles, f"実行中 ({idx+1}/{total_profiles})")
+
                 # 次のプロファイルまで少し待機
                 if profile != checked_profiles[-1]:
                     wait_time = random.randint(3, 8)
@@ -3102,6 +3244,11 @@ class AdsPowerInstagramApp:
 
                 self.log(f"[バッチ {current_batch_num}/{total_batches}] 完了")
 
+                # 進捗更新（バッチ完了）
+                completed_count = min(batch_index + max_workers, total_profiles)
+                self.update_progress(completed_count, total_profiles,
+                    f"実行中 ({completed_count}/{total_profiles})")
+
                 # 次のバッチまで少し待機（最後のバッチでない場合）
                 if batch_index + max_workers < len(checked_profiles):
                     wait_time = random.randint(3, 8)
@@ -3109,10 +3256,16 @@ class AdsPowerInstagramApp:
                     time.sleep(wait_time)
 
         self.log("=" * 50)
-        self.log("全ての自動操作が完了しました")
+        elapsed_time = self.get_elapsed_time_str()
+        self.log(f"全ての自動操作が完了しました（所要時間: {elapsed_time}）")
         self.log("=" * 50, force_update=True)
-        # メインスレッドでメッセージボックスを表示
-        self.root.after(0, lambda: messagebox.showinfo("完了", "自動操作が完了しました"))
+
+        # 進捗をリセット
+        self.root.after(0, self.reset_progress)
+
+        # メインスレッドでメッセージボックスを表示（所要時間付き）
+        self.root.after(0, lambda: messagebox.showinfo("完了",
+            f"自動操作が完了しました\n\n所要時間: {elapsed_time}"))
 
         return profile_results
 
@@ -3140,13 +3293,15 @@ class AdsPowerInstagramApp:
         self.log(f"選択プロファイル数: {len(checked_profiles)}件")
         self.log("=" * 50, force_update=True)
 
-        # 別スレッドで自動操作を実行（GUIフリーズ防止）
-        thread = threading.Thread(
-            target=self._run_follow_automation_thread,
-            args=(checked_profiles,),
-            daemon=True
+        # タスクキューに追加（実行中の場合はキュー待ちになる）
+        if self.is_automation_running:
+            messagebox.showinfo("キュー追加", "現在別のタスクが実行中です。\nキューに追加して順番待ちします。")
+
+        self.add_task_to_queue(
+            "フォロー",
+            self._run_follow_automation_thread,
+            checked_profiles
         )
-        thread.start()
 
     def _run_follow_automation_thread(self, checked_profiles):
         """フォロー自動操作を別スレッドで実行"""
@@ -3280,10 +3435,16 @@ class AdsPowerInstagramApp:
             self.log(f"[ログ記録] ✓ 実行ログを書き込みました")
 
         self.log("=" * 50)
-        self.log("全てのフォロー自動操作が完了しました")
+        elapsed_time = self.get_elapsed_time_str()
+        self.log(f"全てのフォロー自動操作が完了しました（所要時間: {elapsed_time}）")
         self.log("=" * 50, force_update=True)
-        # メインスレッドでメッセージボックスを表示
-        self.root.after(0, lambda: messagebox.showinfo("完了", "フォロー自動操作が完了しました"))
+
+        # 進捗をリセット
+        self.root.after(0, self.reset_progress)
+
+        # メインスレッドでメッセージボックスを表示（所要時間付き）
+        self.root.after(0, lambda: messagebox.showinfo("完了",
+            f"フォロー自動操作が完了しました\n\n所要時間: {elapsed_time}"))
 
     def start_new_video_automation(self):
         """新規動画閲覧自動操作を開始"""
@@ -3300,10 +3461,16 @@ class AdsPowerInstagramApp:
             messagebox.showwarning("警告", "スプレッドシートURLまたはExcelファイルを設定してください")
             return
 
-        # 別スレッドで実行（手動実行）
-        thread = threading.Thread(target=self._run_new_video_automation_thread, args=(checked_profiles, False))
-        thread.daemon = True
-        thread.start()
+        # タスクキューに追加（実行中の場合はキュー待ちになる）
+        if self.is_automation_running:
+            messagebox.showinfo("キュー追加", "現在別のタスクが実行中です。\nキューに追加して順番待ちします。")
+
+        self.add_task_to_queue(
+            "新規動画閲覧",
+            self._run_new_video_automation_thread,
+            checked_profiles,
+            False  # is_scheduled=False
+        )
 
     def _run_new_video_automation_thread(self, checked_profiles, is_scheduled=False):
         """新規動画閲覧自動操作をスレッドで実行"""
@@ -3454,10 +3621,16 @@ class AdsPowerInstagramApp:
                         self.log(f"      {err}")
 
         self.log("=" * 50)
-        self.log("全ての新規動画閲覧自動操作が完了しました")
+        elapsed_time = self.get_elapsed_time_str()
+        self.log(f"全ての新規動画閲覧自動操作が完了しました（所要時間: {elapsed_time}）")
         self.log("=" * 50, force_update=True)
-        # メインスレッドでメッセージボックスを表示
-        self.root.after(0, lambda: messagebox.showinfo("完了", "新規動画閲覧自動操作が完了しました"))
+
+        # 進捗をリセット
+        self.root.after(0, self.reset_progress)
+
+        # メインスレッドでメッセージボックスを表示（所要時間付き）
+        self.root.after(0, lambda: messagebox.showinfo("完了",
+            f"新規動画閲覧自動操作が完了しました\n\n所要時間: {elapsed_time}"))
 
     def process_single_new_video_profile(self, profile, links):
         """1つのプロファイルで新規動画閲覧を実行（並列実行用）"""
