@@ -1,0 +1,37 @@
+# Virtual environment
+venv/
+.venv/
+
+# Credentials and sessions (sensitive data)
+credentials/
+sessions/
+*.session
+*.json
+
+# Temporary files
+temp/
+temp_downloads/
+nul
+
+# Database
+data/*.db
+database/*.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,45 @@
+comment:
+  auto_reply_enabled: true
+  check_interval_minutes: 120
+  enabled: true
+  grok_api_key: ''
+  grok_model: grok-4-fast
+  reply_delay_max_minutes: 15
+  reply_delay_min_minutes: 5
+data_source:
+  accounts_excel_path: ''
+  accounts_spreadsheet_url: https://docs.google.com/spreadsheets/d/1MaH0xjn1bD3ZrOph1SNP3COArU0O5p6EHa5a3B8YpUw/edit?usp=sharing
+  comments_spreadsheet_url: https://docs.google.com/spreadsheets/d/1GDW-DsakCabzx4gHE_YmccNxb-t0i6W4mzKjVyHVmmE/edit?usp=sharing
+  database_path: database/analytics.db
+  google_credentials_path: credentials/google_credentials.json
+  personas_spreadsheet_url: https://docs.google.com/spreadsheets/d/1g1fjatconXNULsxwLiqGwjuch4ZjVmhg1zyQW4IsnvM/edit?usp=sharing
+  posts_excel_path: ''
+  posts_spreadsheet_url: https://docs.google.com/spreadsheets/d/1tK4Z7tXRa6AKFKH_ySS_t891tdvyzcuLkp832gD0YlM/edit?usp=sharing
+  stories_excel_path: ''
+  stories_spreadsheet_url: https://docs.google.com/spreadsheets/d/1sFIW3uYm795EBmxZIVgRNBM-onHFEsSPwtEQjM6HIbA/edit?usp=sharing
+  use_excel: true
+  use_google_sheets: true
+instagram:
+  access_token: ''
+  app_id: ''
+  app_secret: ''
+  delay_range:
+  - 3
+  - 8
+  device_settings: {}
+  use_official_api: true
+last_updated: '2025-12-16T01:18:18.546808'
+scheduler:
+  analytics_enabled: true
+  analytics_interval_hours: 24
+  analytics_time: 00:00
+  post_check_enabled: true
+  post_check_interval_minutes: 10
+  story_check_enabled: true
+  story_check_interval_minutes: 10
+ui:
+  auto_refresh_interval: 60
+  items_per_page: 20
+  language: ja
+  theme: light
+version: 2.0.0

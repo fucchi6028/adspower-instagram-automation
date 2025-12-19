@@ -1,0 +1,44 @@
+# Instagram Auto Manager - Dependencies
+# GUI Framework
+streamlit>=1.28.0
+streamlit-autorefresh>=1.0.0
+plotly>=5.18.0
+
+# Instagram API
+instagrapi>=2.0.0
+
+# Instagram Official API (Graph API)
+facebook-sdk>=3.1.0
+requests>=2.31.0
+
+# Scheduler
+APScheduler>=3.10.0
+
+# Excel/Spreadsheet handling
+openpyxl>=3.1.0
+gspread>=5.12.0
+
+# Google APIs
+google-auth>=2.23.0
+google-auth-oauthlib>=1.1.0
+google-auth-httplib2>=0.1.1
+google-api-python-client>=2.108.0
+
+# Database
+sqlalchemy>=2.0.0
+
+# Image/Video processing
+Pillow>=10.1.0
+moviepy>=1.0.3
+
+# Security
+cryptography>=42.0.0
+
+# Utilities
+python-dateutil>=2.8.2
+pytz>=2023.3
+pydantic>=2.5.0
+pyyaml>=6.0.1
+
+# File watching
+watchdog>=3.0.0
